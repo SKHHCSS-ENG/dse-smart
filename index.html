@@ -606,7 +606,7 @@
 
       <!-- School Department Footer -->
       <footer id="app-footer" class="px-4 py-2.5 bg-brand-canvas/70 border-t border-brand-border/60 text-center">
-        <p class="text-[10.5px] leading-relaxed text-slate-400">聖公會聖匠中學 SKH Holy Carpenter Secondary School<br />English Department &middot; DSE Smart &middot; <span class="font-mono text-slate-400">v10.54</span></p>
+        <p class="text-[10.5px] leading-relaxed text-slate-400">聖公會聖匠中學 SKH Holy Carpenter Secondary School<br />English Department &middot; DSE Smart &middot; <span class="font-mono text-slate-400">v10.55</span></p>
       </footer>
     </main>
   </div>
@@ -2110,7 +2110,7 @@
               : (modeLabel === 'trial' ? (isZh ? '模擬實戰' : 'Trial Practice') : (isZh ? '引導練習' : 'Guided IR'));
             const badgeCls = modeLabel === 'guided' ? 'bg-teal-100 text-teal-800' : 'bg-indigo-100 text-indigo-800';
             const hiddenHint = isZh
-              ? '考官提問已隱藏 — 先按「🔊 考官讀題」聆聽，需要時再按「👁️ 顯示題目」'
+              ? '考官提問已隱藏 — 先按「🔊 讀題」聆聽，需要時再按「👁️ 顯示」'
               : 'Examiner question hidden — tap "🔊 Listen" first, or tap "👁️ Reveal" if needed';
             const listenLbl = isZh ? '🔊 讀題' : '🔊 Listen';
             const revealLbl = isRevealed ? (isZh ? '🙈 隱藏' : '🙈 Hide') : (isZh ? '👁️ 顯示' : '👁️ Reveal');
@@ -2154,6 +2154,13 @@
             }
             const clickCls = isLatestAssistant ? ' is-clickable' : '';
             html += `<li class="chat-menu-item${clickCls}" data-menu-shape="${shape}" data-menu-desc="${plainDesc}">${SHAPE_META[shape].svg}<span>${inlineFmt(descRaw)}</span></li>`;
+            continue;
+          }
+          const quoteMatch = line.match(/^&gt;\s?(.*)$/);
+          if (quoteMatch) {
+            closeList();
+            inNextStepMenu = false;
+            html += `<blockquote class="border-l-2 border-brand-teal/50 pl-3 py-0.5 my-1 text-slate-700 bg-brand-canvas/60 rounded-r-lg">${inlineFmt(quoteMatch[1])}</blockquote>`;
             continue;
           }
           const bulletMatch = line.match(/^[-•*]\s+(.*)$/);
@@ -3014,7 +3021,7 @@
       function parseChoicesFromReply(text) {
         const str = String(text || '');
         // Never show shape buttons when AI is still asking for a missing photo, Answer Key, or first Q#
-        const isSetupOrMissingStep = /which question number|snap the official answer key|no official.*answer key yet|please snap .*passage|passage received|q&a page received|qab received|answer key received|請先拍下|請拍下官方答案|先輸入題號/i.test(str);
+        const isSetupOrMissingStep = /which question number|snap the official answer key|no official.*answer key yet|please snap .*passage|passage received|q&a page received|qab received|answer key received|請先拍下[^。\n]*(?:文章|閱讀|題目頁|資料|官方答案)|請拍下官方答案|先輸入題號/i.test(str);
         const hasCoachingCard = /🎯\s*Q\d+|🎯\s*Task\s*\d+|✅\s*Official Answer|🔍\s*Why:|🔑\s*Keywords|🔑\s*關鍵詞/i.test(str);
         if (isSetupOrMissingStep && !hasCoachingCard) {
           return [];
