@@ -606,7 +606,7 @@
 
       <!-- School Department Footer -->
       <footer id="app-footer" class="px-4 py-2.5 bg-brand-canvas/70 border-t border-brand-border/60 text-center">
-        <p class="text-[10.5px] leading-relaxed text-slate-400">聖公會聖匠中學 SKH Holy Carpenter Secondary School<br />English Department &middot; DSE Smart &middot; <span class="font-mono text-slate-400">v10.53</span></p>
+        <p class="text-[10.5px] leading-relaxed text-slate-400">聖公會聖匠中學 SKH Holy Carpenter Secondary School<br />English Department &middot; DSE Smart &middot; <span class="font-mono text-slate-400">v10.54</span></p>
       </footer>
     </main>
   </div>
@@ -2730,7 +2730,7 @@
           baseSystemPrompt: buildPrompt(),
           teacherPasscode: state.bsUnlocked ? state.teacherPasscode : '',
           stream: true,
-          messages: buildChatPayloadMessages(state.chatMessages, 16, 8)
+          messages: buildChatPayloadMessages(state.chatMessages, 16, 3)
         };
 
         const streamMsg = { role: 'assistant', text: '', images: [], streaming: true, phase: 'thinking' };
@@ -2842,6 +2842,7 @@
           }
           streamMsg.isError = true;
           streamMsg.streaming = false;
+          streamMsg.errorDetail = (errStr || (err && err.name) || 'unknown_error').replace(/\s+/g, ' ').slice(0, 160);
           streamMsg.text = friendly;
         }
 
@@ -3219,7 +3220,7 @@
           note,
           messages: state.chatMessages.slice(-30).map((m) => ({
             role: m.role,
-            text: m.text,
+            text: m.errorDetail ? `${m.text}\n[diag: ${m.errorDetail}]` : m.text,
             imageCount: (m.images && m.images.length) ? m.images.length : 0
           }))
         };
