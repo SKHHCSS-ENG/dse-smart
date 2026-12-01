@@ -606,7 +606,7 @@
 
       <!-- School Department Footer -->
       <footer id="app-footer" class="px-4 py-2.5 bg-brand-canvas/70 border-t border-brand-border/60 text-center">
-        <p class="text-[10.5px] leading-relaxed text-slate-400">聖公會聖匠中學 SKH Holy Carpenter Secondary School<br />English Department &middot; DSE Smart &middot; <span class="font-mono text-slate-400">v10.55</span></p>
+        <p class="text-[10.5px] leading-relaxed text-slate-400">聖公會聖匠中學 SKH Holy Carpenter Secondary School<br />English Department &middot; DSE Smart &middot; <span class="font-mono text-slate-400">v10.56</span></p>
       </footer>
     </main>
   </div>
@@ -3023,7 +3023,7 @@
         // Never show shape buttons when AI is still asking for a missing photo, Answer Key, or first Q#
         const isSetupOrMissingStep = /which question number|snap the official answer key|no official.*answer key yet|please snap .*passage|passage received|q&a page received|qab received|answer key received|請先拍下[^。\n]*(?:文章|閱讀|題目頁|資料|官方答案)|請拍下官方答案|先輸入題號/i.test(str);
         const hasCoachingCard = /🎯\s*Q\d+|🎯\s*Task\s*\d+|✅\s*Official Answer|🔍\s*Why:|🔑\s*Keywords|🔑\s*關鍵詞/i.test(str);
-        if (isSetupOrMissingStep && !hasCoachingCard) {
+        if (state.paper !== 'p4' && isSetupOrMissingStep && !hasCoachingCard) {
           return [];
         }
         const choices = [];
