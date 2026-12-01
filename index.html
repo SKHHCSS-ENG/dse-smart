@@ -606,7 +606,7 @@
 
       <!-- School Department Footer -->
       <footer id="app-footer" class="px-4 py-2.5 bg-brand-canvas/70 border-t border-brand-border/60 text-center">
-        <p class="text-[10.5px] leading-relaxed text-slate-400">聖公會聖匠中學 SKH Holy Carpenter Secondary School<br />English Department &middot; DSE Smart &middot; <span class="font-mono text-slate-400">v10.48</span></p>
+        <p class="text-[10.5px] leading-relaxed text-slate-400">聖公會聖匠中學 SKH Holy Carpenter Secondary School<br />English Department &middot; DSE Smart &middot; <span class="font-mono text-slate-400">v10.49</span></p>
       </footer>
     </main>
   </div>
@@ -997,7 +997,7 @@
               'Menu 2 — After Draft uploaded:',
               '  - ● Plan PAT (Purpose, Audience, Tone)',
               '  - ▲ Overview (Content, Language & Organisation)',
-              '  - ■ Upgrade 1 paragraph (P1 / P2 / P3)',
+              '  - ■ Upgrade 1 paragraph (any P#)',
               'Menu 3a — After Step 1 (PAT locked):',
               '  - ● Step 2: Writing format & structure',
               '  - ▲ Step 3: Brainstorm ideas (different aspects)',
@@ -1031,7 +1031,7 @@
               '  - ● Dig into Content',
               '  - ▲ Dig into Language',
               '  - ■ Dig into Organisation',
-              '  - ◆ Upgrade 1 paragraph (P1 / P2 / P3)',
+              '  - ◆ Upgrade 1 paragraph (any P#)',
               'Menu 6 — Inside Upgrade 1 Paragraph:',
               '  - ● Strengthen ideas & examples in this paragraph',
               '  - ▲ Polish grammar & vocab in this paragraph',
@@ -1047,7 +1047,7 @@
               '選單 2 — 已拍草稿：',
               '  - ● 審題（PAT：Purpose / Audience / Tone）',
               '  - ▲ 整體評語（內容、語言、結構）',
-              '  - ■ 提升指定段落（輸入 P1、P2 或 P3）',
+              '  - ■ 提升指定段落（輸入任意段落，如 P1–P5）',
               '選單 3a — 完成第 1 步（PAT 審題）後：',
               '  - ● 第 2 步：文體格式與結構',
               '  - ▲ 第 3 步：從不同角度構思點子',
@@ -1081,7 +1081,7 @@
               '  - ● 深入改善內容',
               '  - ▲ 深入改善語言',
               '  - ■ 深入改善結構與連貫',
-              '  - ◆ 重點提升指定段落（P1／P2／P3）',
+              '  - ◆ 重點提升指定段落（按實際段數，如 P1–P5）',
               '選單 6 — 提升指定段落分支：',
               '  - ● 加強本段論點與例子',
               '  - ▲ 提升本段文法與詞彙',
@@ -2565,7 +2565,7 @@
         ['Check my draft (snap photo or paste)', '檢查我的草稿（拍照或貼上）'],
         ['Paragraph structure / outline', '段落大綱與結構'],
         ['Overview (Content, Language & Organisation)', '整體評語（內容、語言、結構）'],
-        ['Upgrade 1 paragraph (P1 / P2 / P3)', '重點提升指定段落（P1／P2／P3）'],
+        ['Upgrade 1 paragraph (any P#)', '重點提升指定段落（按實際段數，如 P1–P5）'],
         ['Elaborate ideas with concrete examples', '補充論點細節與具體例子'],
         ['Outline paragraphs (P1–P4)', '規劃段落大綱（P1–P4）'],
         ['Useful vocab & topic-sentence starters', '常用詞彙與主題句句式'],
@@ -3005,8 +3005,20 @@
         const isUploadCheckIn = choices.some((c) => c.isUploadNext);
         const showTextBtn = (state.paper === 'p1' || state.paper === 'p3b') && hasUserTurn && !isUploadCheckIn;
         const showAnsBtn = (state.paper === 'p1' || state.paper === 'p3b') && state.mode === 'guided' && hasUserTurn && !isUploadCheckIn;
+        const hasLoadedP2 = state.paper === 'p2' && Boolean(getSelectedSchoolPaper());
+        const p2PhotoTurns = state.paper === 'p2'
+          ? state.chatMessages.filter((m) => m.role === 'user' && Array.isArray(m.images) && m.images.length > 0).length
+          : 0;
+        const hasP2Draft = state.paper === 'p2' && (
+          (hasLoadedP2 && p2PhotoTurns >= 1) ||
+          (!hasLoadedP2 && p2PhotoTurns >= 2) ||
+          state.chatMessages.some((m) => m.role === 'user' && String(m.text || '').trim().length >= 120) ||
+          state.chatMessages.some((m) => m.role === 'assistant' && /Draft\s+(?:Received|Acknowledged|Overview)|草稿確認|草稿整體檢視|我已讀到|C·L·O/i.test(String(m.text || '')))
+        );
+        const showP2TopicBtn = state.paper === 'p2' && !isUploadCheckIn && (hasLoadedP2 || hasUserTurn);
+        const showP2DraftBtn = state.paper === 'p2' && !isUploadCheckIn && hasP2Draft;
 
-        if (choices.length === 0 && !showTextBtn && !showAnsBtn) {
+        if (choices.length === 0 && !showTextBtn && !showAnsBtn && !showP2TopicBtn && !showP2DraftBtn) {
           bar.classList.add('hidden');
           bar.innerHTML = '';
           return;
@@ -3033,6 +3045,16 @@
           const ansLabel = state.lang === 'zh' ? '答案' : 'ANS';
           const ansTitle = state.lang === 'zh' ? '顯示官方答案及解說' : 'Show official answer & explanation';
           btns.push(`<button type="button" data-quick-cmd="SHOW_ANS" title="${escapeHtml(ansTitle)}" aria-label="${escapeHtml(ansTitle)}" ${state.chatSending ? 'disabled' : ''} class="chat-quick-btn ${choices.length > 0 ? 'flex-1 min-w-0' : 'px-3.5'} px-1 py-2 rounded-xl border bg-amber-50 border-amber-300 text-amber-800 hover:bg-amber-100 text-[12px] sm:text-[13px] font-extrabold text-center whitespace-nowrap transition-colors disabled:opacity-50">${escapeHtml(ansLabel)}</button>`);
+        }
+        if (showP2TopicBtn) {
+          const topicLabel = state.lang === 'zh' ? '題目' : 'Topic';
+          const topicTitle = state.lang === 'zh' ? '顯示寫作題目' : 'Show writing topic';
+          btns.push(`<button type="button" data-quick-cmd="SHOW_P2_TOPIC" title="${escapeHtml(topicTitle)}" aria-label="${escapeHtml(topicTitle)}" ${state.chatSending ? 'disabled' : ''} class="chat-quick-btn ${choices.length > 0 ? 'flex-1 min-w-0' : 'px-3.5'} px-1 py-2 rounded-xl border bg-white border-brand-teal/40 text-brand-teal hover:bg-brand-tealSoft text-[12px] sm:text-[13px] font-extrabold text-center whitespace-nowrap transition-colors disabled:opacity-50">${escapeHtml(topicLabel)}</button>`);
+        }
+        if (showP2DraftBtn) {
+          const draftLabel = state.lang === 'zh' ? '草稿' : 'Draft';
+          const draftTitle = state.lang === 'zh' ? '顯示我的草稿全文（分段辨識）' : 'Show my transcribed draft (P1–PN)';
+          btns.push(`<button type="button" data-quick-cmd="SHOW_P2_DRAFT" title="${escapeHtml(draftTitle)}" aria-label="${escapeHtml(draftTitle)}" ${state.chatSending ? 'disabled' : ''} class="chat-quick-btn ${choices.length > 0 ? 'flex-1 min-w-0' : 'px-3.5'} px-1 py-2 rounded-xl border bg-indigo-50 border-indigo-300 text-indigo-800 hover:bg-indigo-100 text-[12px] sm:text-[13px] font-extrabold text-center whitespace-nowrap transition-colors disabled:opacity-50">${escapeHtml(draftLabel)}</button>`);
         }
         bar.innerHTML = btns.join('');
       }
@@ -4613,6 +4635,16 @@
           const msg = state.lang === 'zh'
             ? '顯示官方答案及解說'
             : 'Show official answer & explanation';
+          sendChatMessage(msg);
+        } else if (cmd === 'SHOW_P2_TOPIC') {
+          const msg = state.lang === 'zh'
+            ? '顯示寫作題目'
+            : 'Show writing topic';
+          sendChatMessage(msg);
+        } else if (cmd === 'SHOW_P2_DRAFT') {
+          const msg = state.lang === 'zh'
+            ? '顯示我的草稿全文'
+            : 'Show my transcribed draft';
           sendChatMessage(msg);
         } else {
           const desc = (btn.dataset.quickDesc || '').trim();
