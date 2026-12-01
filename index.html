@@ -112,6 +112,12 @@
     .chat-md li { margin-bottom: 0.25rem; }
     .chat-md strong { font-weight: 700; color: #123a4d; }
     .chat-md code { background: #e6f4f8; padding: 0.08rem 0.3rem; border-radius: 0.3rem; font-size: 0.85em; }
+    .chat-md h1, .chat-md h2, .chat-md h3, .chat-md h4 { font-weight: 800; color: #123a4d; line-height: 1.35; }
+    .chat-md h1 { font-size: 1.02rem; margin: 0.35rem 0 0.5rem; }
+    .chat-md h2 { font-size: 0.94rem; margin: 0.7rem 0 0.35rem; padding-bottom: 0.2rem; border-bottom: 1px solid #d7e7ee; }
+    .chat-md h3 { font-size: 0.9rem; color: #0e7490; margin: 0.6rem 0 0.25rem; }
+    .chat-md h4 { font-size: 0.86rem; color: #334155; margin: 0.45rem 0 0.2rem; }
+    .chat-md del { text-decoration: line-through; color: #64748b; }
     .opt-shape-svg { display: inline-block; width: 0.85rem; height: 0.85rem; vertical-align: -0.14rem; flex-shrink: 0; }
     .chat-quick-btn .opt-shape-svg { width: 0.94rem; height: 0.94rem; vertical-align: middle; }
     .chat-md ul.chat-menu-list { list-style: none; padding-left: 0; margin: 0.35rem 0 0.2rem; display: flex; flex-direction: column; gap: 0.25rem; }
@@ -606,7 +612,7 @@
 
       <!-- School Department Footer -->
       <footer id="app-footer" class="px-4 py-2.5 bg-brand-canvas/70 border-t border-brand-border/60 text-center">
-        <p class="text-[10.5px] leading-relaxed text-slate-400">聖公會聖匠中學 SKH Holy Carpenter Secondary School<br />English Department &middot; DSE Smart &middot; <span class="font-mono text-slate-400">v10.56</span></p>
+        <p class="text-[10.5px] leading-relaxed text-slate-400">聖公會聖匠中學 SKH Holy Carpenter Secondary School<br />English Department &middot; DSE Smart &middot; <span class="font-mono text-slate-400">v10.57</span></p>
       </footer>
     </main>
   </div>
@@ -2078,6 +2084,7 @@
         };
 
         const inlineFmt = (str) => str
+          .replace(/~~(.+?)~~/g, '<del>$1</del>')
           .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
           .replace(/`([^`]+)`/g, '<code>$1</code>')
           .replace(/\*([^*\n]+)\*/g, '<em>$1</em>');
@@ -2154,6 +2161,14 @@
             }
             const clickCls = isLatestAssistant ? ' is-clickable' : '';
             html += `<li class="chat-menu-item${clickCls}" data-menu-shape="${shape}" data-menu-desc="${plainDesc}">${SHAPE_META[shape].svg}<span>${inlineFmt(descRaw)}</span></li>`;
+            continue;
+          }
+          const headingMatch = line.match(/^(#{1,4})\s+(.+)$/);
+          if (headingMatch) {
+            closeList();
+            inNextStepMenu = false;
+            const lvl = headingMatch[1].length;
+            html += `<h${lvl}>${inlineFmt(headingMatch[2].trim())}</h${lvl}>`;
             continue;
           }
           const quoteMatch = line.match(/^&gt;\s?(.*)$/);
