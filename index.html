@@ -365,6 +365,14 @@
               <polyline points="21 15 16 10 5 21" />
             </svg>
           </button>
+          <button id="btn-chat-mic" type="button" title="Speak your answer (Mic)" aria-label="Speak your answer (Mic)" class="hidden p-2.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 border border-indigo-300 text-indigo-700 shrink-0 transition-colors">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z" />
+              <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
+              <line x1="12" y1="19" x2="12" y2="23" />
+              <line x1="8" y1="23" x2="16" y2="23" />
+            </svg>
+          </button>
           <textarea id="chat-input" rows="1" placeholder="Type Q# or reply..." class="flex-1 rounded-xl border border-brand-border bg-brand-canvas/60 px-3 py-2 text-[14px] text-brand-navy placeholder:text-slate-400 focus:outline-none focus:border-brand-teal focus:bg-white resize-none max-h-24 leading-snug"></textarea>
           <button id="btn-chat-send" type="button" class="cta-shimmer py-2.5 px-3.5 rounded-xl text-white font-bold text-[13px] shrink-0 disabled:opacity-55">
             Send
@@ -606,7 +614,7 @@
 
       <!-- School Department Footer -->
       <footer id="app-footer" class="px-4 py-2.5 bg-brand-canvas/70 border-t border-brand-border/60 text-center">
-        <p class="text-[10.5px] leading-relaxed text-slate-400">聖公會聖匠中學 SKH Holy Carpenter Secondary School<br />English Department &middot; DSE Smart &middot; <span class="font-mono text-slate-400">v10.49</span></p>
+        <p class="text-[10.5px] leading-relaxed text-slate-400">聖公會聖匠中學 SKH Holy Carpenter Secondary School<br />English Department &middot; DSE Smart &middot; <span class="font-mono text-slate-400">v10.50</span></p>
       </footer>
     </main>
   </div>
@@ -2088,6 +2096,51 @@
             closeList();
             continue;
           }
+          const irMatch = line.match(/^\[\[IR_PROMPT\|([^\]]+)\]\]$/);
+          if (irMatch) {
+            closeList();
+            const parts = {};
+            irMatch[1].split('|').forEach((seg) => {
+              const eq = seg.indexOf('=');
+              if (eq > 0) parts[seg.slice(0, eq).trim()] = seg.slice(eq + 1).trim();
+            });
+            const qLabel = parts.q || 'IR';
+            const tierLabel = parts.tier || 'DSE IR';
+            const modeLabel = (parts.mode || 'blind').toLowerCase() === 'guided' ? 'guided' : 'blind';
+            const qText = parts.text || '';
+            const cardId = 'ir_' + Math.abs(Array.from(qLabel + qText).reduce((a, c) => ((a << 5) - a + c.charCodeAt(0)) | 0, 0));
+            const isRevealed = modeLabel === 'guided' || Boolean(irRevealedCards[cardId]);
+            const isZh = state.lang === 'zh';
+            const modeBadge = modeLabel === 'blind'
+              ? (isZh ? '模擬考試 · 盲聽' : 'Blind Exam')
+              : (isZh ? '引導練習' : 'Guided');
+            const hiddenHint = isZh
+              ? '考官提問已隱藏 — 先按「🔊 考官讀題」聆聽，需要時再按「👁️ 顯示題目」'
+              : 'Examiner question hidden — tap "🔊 Listen" first, or tap "👁️ Reveal" if needed';
+            const listenLbl = isZh ? '🔊 考官讀題' : '🔊 Listen';
+            const revealLbl = isRevealed ? (isZh ? '🙈 隱藏題目' : '🙈 Hide') : (isZh ? '👁️ 顯示題目' : '👁️ Reveal');
+            const speakLbl = isZh ? '🎙️ 口說作答' : '🎙️ Speak';
+            const canMic = Boolean(window.SpeechRecognition || window.webkitSpeechRecognition);
+            html += `
+              <div class="ir-examiner-card my-2 rounded-2xl border border-indigo-200 bg-gradient-to-br from-indigo-50/80 to-white p-3 shadow-xs" data-ir-id="${cardId}" data-ir-text="${qText}">
+                <div class="flex items-center justify-between gap-2 mb-2">
+                  <span class="text-[11.5px] font-extrabold text-indigo-900 tracking-wide">🎙️ ${qLabel} · ${tierLabel}</span>
+                  <span class="px-2 py-0.5 rounded-full text-[10.5px] font-bold ${modeLabel === 'blind' ? 'bg-indigo-100 text-indigo-800' : 'bg-teal-100 text-teal-800'}">${modeBadge}</span>
+                </div>
+                <div class="ir-q-box rounded-xl bg-white border border-indigo-100 px-3 py-2.5 mb-2.5 text-[13.5px] font-semibold text-brand-navy leading-snug">
+                  <span class="ir-q-text ${isRevealed ? '' : 'hidden'}">${qText}</span>
+                  <span class="ir-q-mask ${isRevealed ? 'hidden' : ''} text-[12px] font-medium text-slate-500 italic">${hiddenHint}</span>
+                </div>
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <button type="button" class="ir-play-btn px-2.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-[12px] font-bold inline-flex items-center gap-1 shadow-xs transition-colors">${listenLbl}</button>
+                  <button type="button" class="ir-reveal-btn px-2.5 py-1.5 rounded-xl bg-white hover:bg-indigo-50 border border-indigo-200 text-indigo-800 text-[12px] font-bold inline-flex items-center gap-1 transition-colors">${revealLbl}</button>
+                  <button type="button" class="ir-timer-btn px-2.5 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-900 text-[12px] font-extrabold tabular-nums inline-flex items-center gap-1 transition-colors" data-secs="60">⏱️ 01:00</button>
+                  <button type="button" class="ir-timer-reset px-2 py-1.5 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 text-slate-600 text-[12px] font-bold transition-colors" title="${isZh ? '重設計時器' : 'Reset 1-min timer'}" aria-label="Reset timer">↺</button>
+                  ${canMic ? `<button type="button" class="ir-mic-btn px-2.5 py-1.5 rounded-xl bg-teal-50 hover:bg-teal-100 border border-teal-300 text-teal-800 text-[12px] font-bold inline-flex items-center gap-1 transition-colors">${speakLbl}</button>` : ''}
+                </div>
+              </div>`;
+            continue;
+          }
           if (/^(?:\*\*)?(?:Next step:|下一步：)(?:\*\*)?$/i.test(line)) {
             closeList();
             inNextStepMenu = true;
@@ -2430,8 +2483,8 @@
               : `**🎯 ${schoolPaper.title}**\n\n- **Writing Topics**${schoolPaper.hasPassage ? ' + Teacher Notes' : ''} loaded on server — no need to snap the prompt sheet.\n- Type which question you want (e.g. \`Q1\`), or snap your **plan / draft** to begin!`;
           } else if (state.paper === 'p4') {
             welcome = isZh
-              ? `**🎯 ${schoolPaper.title}**\n\n- 已於伺服器載入 **說話題目卡（Prompt Card）**${schoolPaper.hasPassage ? '及參考資料' : ''}，無須再拍題目卡。\n- 輸入 \`Start\` 即可取得審題構思與實用句式，或開始練習 **小組討論（GI）**／**個人回應（IR）**！`
-              : `**🎯 ${schoolPaper.title}**\n\n- **Speaking Prompt Card**${schoolPaper.hasPassage ? ' + Reference Notes' : ''} loaded on server — no need to snap the prompt card.\n- Type \`Start\` for ideas & phrases, or jump into **Group Interaction (GI)** or **Individual Response (IR)**!`;
+              ? `**🎯 ${schoolPaper.title}**\n\n- 已於伺服器載入 **說話題目卡（Part A）** 及 **官方個人回應題庫（Part B IR）**，無須再拍題目卡。\n- 點按下方 **題目卡** 檢視 Part A、點按 **個人回應** 進入考官盲聽 + 1 分鐘計時模擬，或輸入 \`Start\` 開始 **小組討論（GI）**！`
+              : `**🎯 ${schoolPaper.title}**\n\n- **Speaking Prompt Card (Part A)** + **Official IR Question Bank (Part B)** loaded on server — no need to snap the card.\n- Tap **Card** to view Part A, tap **IR** for Blind Examiner Audio + 1-min timer practice, or type \`Start\` for **Group Interaction (GI)**!`;
           } else {
             const extras = [];
             if (schoolPaper.hasPassage) extras.push(isZh ? (state.paper === 'p3b' ? '資料頁' : '閱讀文章') : (state.paper === 'p3b' ? 'Data File' : 'Passage'));
@@ -2648,6 +2701,8 @@
 
       async function sendChatMessage(overrideText) {
         if (state.chatSending) return;
+        if (typeof stopIrMic === 'function') stopIrMic();
+        if (typeof stopIrTimer === 'function') stopIrTimer();
         const inputEl = document.getElementById('chat-input');
         const text = typeof overrideText === 'string' ? overrideText.trim() : inputEl.value.trim();
         const images = state.chatPendingImages.map((it) => (typeof it === 'string' ? it : it.src)).filter(Boolean);
@@ -3017,8 +3072,18 @@
         );
         const showP2TopicBtn = state.paper === 'p2' && !isUploadCheckIn && (hasLoadedP2 || hasUserTurn);
         const showP2DraftBtn = state.paper === 'p2' && !isUploadCheckIn && hasP2Draft;
+        const hasLoadedP4 = state.paper === 'p4' && Boolean(getSelectedSchoolPaper());
+        const showP4CardBtn = state.paper === 'p4' && !isUploadCheckIn && (hasLoadedP4 || hasUserTurn);
+        const showP4IrBtn = state.paper === 'p4' && !isUploadCheckIn && (hasLoadedP4 || hasUserTurn);
 
-        if (choices.length === 0 && !showTextBtn && !showAnsBtn && !showP2TopicBtn && !showP2DraftBtn) {
+        // Show Mic button on Paper 4 when Web Speech API is available
+        const micBtn = document.getElementById('btn-chat-mic');
+        if (micBtn) {
+          const canMic = Boolean(window.SpeechRecognition || window.webkitSpeechRecognition);
+          micBtn.classList.toggle('hidden', !(state.paper === 'p4' && canMic));
+        }
+
+        if (choices.length === 0 && !showTextBtn && !showAnsBtn && !showP2TopicBtn && !showP2DraftBtn && !showP4CardBtn && !showP4IrBtn) {
           bar.classList.add('hidden');
           bar.innerHTML = '';
           return;
@@ -3055,6 +3120,16 @@
           const draftLabel = state.lang === 'zh' ? '草稿' : 'Draft';
           const draftTitle = state.lang === 'zh' ? '顯示我的草稿全文（分段辨識）' : 'Show my transcribed draft (P1–PN)';
           btns.push(`<button type="button" data-quick-cmd="SHOW_P2_DRAFT" title="${escapeHtml(draftTitle)}" aria-label="${escapeHtml(draftTitle)}" ${state.chatSending ? 'disabled' : ''} class="chat-quick-btn ${choices.length > 0 ? 'flex-1 min-w-0' : 'px-3.5'} px-1 py-2 rounded-xl border bg-indigo-50 border-indigo-300 text-indigo-800 hover:bg-indigo-100 text-[12px] sm:text-[13px] font-extrabold text-center whitespace-nowrap transition-colors disabled:opacity-50">${escapeHtml(draftLabel)}</button>`);
+        }
+        if (showP4CardBtn) {
+          const cardLabel = state.lang === 'zh' ? '題目卡' : 'Card';
+          const cardTitle = state.lang === 'zh' ? '顯示說話題目卡（Part A）' : 'Show speaking prompt card (Part A)';
+          btns.push(`<button type="button" data-quick-cmd="SHOW_P4_CARD" title="${escapeHtml(cardTitle)}" aria-label="${escapeHtml(cardTitle)}" ${state.chatSending ? 'disabled' : ''} class="chat-quick-btn ${choices.length > 0 ? 'flex-1 min-w-0' : 'px-3.5'} px-1 py-2 rounded-xl border bg-white border-brand-teal/40 text-brand-teal hover:bg-brand-tealSoft text-[12px] sm:text-[13px] font-extrabold text-center whitespace-nowrap transition-colors disabled:opacity-50">${escapeHtml(cardLabel)}</button>`);
+        }
+        if (showP4IrBtn) {
+          const irLabel = state.lang === 'zh' ? '個人回應' : 'IR';
+          const irTitle = state.lang === 'zh' ? '開始／下一題個人回應模擬（考官讀題 + 1分鐘計時）' : 'Start / Next Individual Response (Examiner Audio + 1-min Timer)';
+          btns.push(`<button type="button" data-quick-cmd="SHOW_P4_IR" title="${escapeHtml(irTitle)}" aria-label="${escapeHtml(irTitle)}" ${state.chatSending ? 'disabled' : ''} class="chat-quick-btn ${choices.length > 0 ? 'flex-1 min-w-0' : 'px-3.5'} px-1 py-2 rounded-xl border bg-indigo-50 border-indigo-300 text-indigo-800 hover:bg-indigo-100 text-[12px] sm:text-[13px] font-extrabold text-center whitespace-nowrap transition-colors disabled:opacity-50">${escapeHtml(irLabel)}</button>`);
         }
         bar.innerHTML = btns.join('');
       }
@@ -4646,13 +4721,222 @@
             ? '顯示我的草稿全文'
             : 'Show my transcribed draft';
           sendChatMessage(msg);
+        } else if (cmd === 'SHOW_P4_CARD') {
+          const msg = state.lang === 'zh'
+            ? '顯示說話題目卡'
+            : 'Show speaking card';
+          sendChatMessage(msg);
+        } else if (cmd === 'SHOW_P4_IR') {
+          const msg = state.lang === 'zh'
+            ? '開始個人回應練習（模擬考試模式）'
+            : 'Start Individual Response (Blind Exam Mode)';
+          sendChatMessage(msg);
         } else {
           const desc = (btn.dataset.quickDesc || '').trim();
           sendChatMessage(desc ? `${cmd} ${desc}` : cmd);
         }
       });
 
+
+      // ===== Paper 4 Individual Response (IR): Examiner TTS, 1-Min Countdown Timer, Reveal Toggle & Mic STT =====
+      const irRevealedCards = {};
+      let irActiveTimer = null; // { intervalId, btnEl, secs }
+      let irSpeechRec = null;
+      let irMicListening = false;
+      let irMicBaseText = '';
+
+      function stopIrTimer() {
+        if (irActiveTimer && irActiveTimer.intervalId) {
+          clearInterval(irActiveTimer.intervalId);
+          irActiveTimer.intervalId = null;
+        }
+      }
+
+      function formatIrClock(secs) {
+        const s = Math.max(0, Number(secs) || 0);
+        const mm = String(Math.floor(s / 60)).padStart(2, '0');
+        const ss = String(s % 60).padStart(2, '0');
+        return `${mm}:${ss}`;
+      }
+
+      function playIrChime() {
+        try {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (!Ctx) return;
+          const ctx = new Ctx();
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(880, ctx.currentTime);
+          gain.gain.setValueAtTime(0.08, ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.35);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start();
+          osc.stop(ctx.currentTime + 0.35);
+        } catch (_) {}
+      }
+
+      function speakIrQuestion(text) {
+        if (!text) return;
+        if (!('speechSynthesis' in window)) {
+          showToast(state.lang === 'zh' ? '此裝置不支援語音讀題，請按「顯示題目」檢視。' : 'Speech playback not supported on this browser — tap Reveal to read.');
+          return;
+        }
+        try {
+          window.speechSynthesis.cancel();
+          const utt = new SpeechSynthesisUtterance(text);
+          utt.lang = 'en-GB';
+          utt.rate = 0.96;
+          const voices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
+          const enVoice = voices.find((v) => /en[-_]GB/i.test(v.lang)) || voices.find((v) => /^en/i.test(v.lang));
+          if (enVoice) utt.voice = enVoice;
+          window.speechSynthesis.speak(utt);
+        } catch (_) {
+          showToast(state.lang === 'zh' ? '語音讀題未能播放，請按「顯示題目」。' : 'Could not play audio — tap Reveal to read.');
+        }
+      }
+
+      function stopIrMic() {
+        irMicListening = false;
+        if (irSpeechRec) {
+          try { irSpeechRec.stop(); } catch (_) {}
+        }
+        const micBtn = document.getElementById('btn-chat-mic');
+        if (micBtn) {
+          micBtn.classList.remove('bg-rose-600', 'text-white', 'border-rose-600', 'animate-pulse');
+          micBtn.classList.add('bg-indigo-50', 'text-indigo-700', 'border-indigo-300');
+        }
+      }
+
+      function toggleIrMic() {
+        const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!SR) {
+          showToast(state.lang === 'zh' ? '此瀏覽器不支援語音輸入，請直接打字作答。' : 'Voice input is not supported in this browser — please type your answer.');
+          return;
+        }
+        if (irMicListening) {
+          stopIrMic();
+          return;
+        }
+        const inputEl = document.getElementById('chat-input');
+        irMicBaseText = inputEl ? inputEl.value.trim() : '';
+        try {
+          if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+          const rec = new SR();
+          rec.lang = 'en-HK';
+          rec.continuous = true;
+          rec.interimResults = true;
+          rec.onstart = () => {
+            irMicListening = true;
+            const micBtn = document.getElementById('btn-chat-mic');
+            if (micBtn) {
+              micBtn.classList.remove('bg-indigo-50', 'text-indigo-700', 'border-indigo-300');
+              micBtn.classList.add('bg-rose-600', 'text-white', 'border-rose-600', 'animate-pulse');
+            }
+            showToast(state.lang === 'zh' ? '🎙️ 正在聆聽你的英文口說… 再按一次停止' : '🎙️ Listening in English… Tap mic again to stop');
+          };
+          rec.onresult = (evt) => {
+            let finalPart = '';
+            let interimPart = '';
+            for (let i = 0; i < evt.results.length; i++) {
+              const t = evt.results[i][0] ? evt.results[i][0].transcript : '';
+              if (evt.results[i].isFinal) finalPart += t + ' ';
+              else interimPart += t;
+            }
+            const spoken = (finalPart + interimPart).trim();
+            if (inputEl) {
+              inputEl.value = irMicBaseText ? `${irMicBaseText} ${spoken}`.trim() : spoken;
+              inputEl.style.height = 'auto';
+              inputEl.style.height = Math.min(inputEl.scrollHeight, 96) + 'px';
+            }
+          };
+          rec.onerror = () => { stopIrMic(); };
+          rec.onend = () => { stopIrMic(); };
+          irSpeechRec = rec;
+          rec.start();
+        } catch (_) {
+          stopIrMic();
+        }
+      }
+
+      const chatMicBtnEl = document.getElementById('btn-chat-mic');
+      if (chatMicBtnEl) {
+        chatMicBtnEl.addEventListener('click', () => toggleIrMic());
+      }
+
       document.getElementById('chat-messages').addEventListener('click', (e) => {
+        // Paper 4 Examiner IR Card interactive controls
+        const irCard = e.target.closest('.ir-examiner-card');
+        if (irCard) {
+          const irId = irCard.dataset.irId || '';
+          const irText = irCard.dataset.irText || '';
+          if (e.target.closest('.ir-play-btn')) {
+            speakIrQuestion(irText);
+            return;
+          }
+          if (e.target.closest('.ir-reveal-btn')) {
+            const qTextEl = irCard.querySelector('.ir-q-text');
+            const qMaskEl = irCard.querySelector('.ir-q-mask');
+            const revBtn = irCard.querySelector('.ir-reveal-btn');
+            const nowRevealed = qTextEl && qTextEl.classList.contains('hidden');
+            if (qTextEl) qTextEl.classList.toggle('hidden', !nowRevealed);
+            if (qMaskEl) qMaskEl.classList.toggle('hidden', nowRevealed);
+            if (irId) irRevealedCards[irId] = Boolean(nowRevealed);
+            if (revBtn) {
+              const isZh = state.lang === 'zh';
+              revBtn.textContent = nowRevealed ? (isZh ? '🙈 隱藏題目' : '🙈 Hide') : (isZh ? '👁️ 顯示題目' : '👁️ Reveal');
+            }
+            return;
+          }
+          if (e.target.closest('.ir-timer-btn')) {
+            const tBtn = e.target.closest('.ir-timer-btn');
+            if (irActiveTimer && irActiveTimer.btnEl === tBtn && irActiveTimer.intervalId) {
+              stopIrTimer();
+              return;
+            }
+            stopIrTimer();
+            let secs = Number(tBtn.dataset.secs);
+            if (!Number.isFinite(secs) || secs <= 0) secs = 60;
+            const updateBtn = () => {
+              tBtn.dataset.secs = String(secs);
+              tBtn.textContent = secs <= 0 ? (state.lang === 'zh' ? "⏱️ 時間到！" : "⏱️ Time's up!") : `⏱️ ${formatIrClock(secs)}`;
+              tBtn.classList.toggle('bg-rose-100', secs <= 15);
+              tBtn.classList.toggle('border-rose-400', secs <= 15);
+              tBtn.classList.toggle('text-rose-800', secs <= 15);
+              tBtn.classList.toggle('bg-amber-50', secs > 15);
+              tBtn.classList.toggle('border-amber-300', secs > 15);
+              tBtn.classList.toggle('text-amber-900', secs > 15);
+            };
+            updateBtn();
+            const intervalId = setInterval(() => {
+              secs -= 1;
+              updateBtn();
+              if (secs <= 0) {
+                stopIrTimer();
+                playIrChime();
+              }
+            }, 1000);
+            irActiveTimer = { intervalId, btnEl: tBtn, secs };
+            return;
+          }
+          if (e.target.closest('.ir-timer-reset')) {
+            stopIrTimer();
+            const tBtn = irCard.querySelector('.ir-timer-btn');
+            if (tBtn) {
+              tBtn.dataset.secs = '60';
+              tBtn.textContent = '⏱️ 01:00';
+              tBtn.classList.remove('bg-rose-100', 'border-rose-400', 'text-rose-800');
+              tBtn.classList.add('bg-amber-50', 'border-amber-300', 'text-amber-900');
+            }
+            return;
+          }
+          if (e.target.closest('.ir-mic-btn')) {
+            toggleIrMic();
+            return;
+          }
+        }
+
         const item = e.target.closest('.chat-menu-item.is-clickable');
         if (!item || state.chatSending) return;
         const shape = item.dataset.menuShape || '';
