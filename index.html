@@ -365,14 +365,6 @@
               <polyline points="21 15 16 10 5 21" />
             </svg>
           </button>
-          <button id="btn-chat-mic" type="button" title="Speak your answer (Mic)" aria-label="Speak your answer (Mic)" class="hidden p-2.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 border border-indigo-300 text-indigo-700 shrink-0 transition-colors">
-            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z" />
-              <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
-              <line x1="12" y1="19" x2="12" y2="23" />
-              <line x1="8" y1="23" x2="16" y2="23" />
-            </svg>
-          </button>
           <textarea id="chat-input" rows="1" placeholder="Type Q# or reply..." class="flex-1 rounded-xl border border-brand-border bg-brand-canvas/60 px-3 py-2 text-[14px] text-brand-navy placeholder:text-slate-400 focus:outline-none focus:border-brand-teal focus:bg-white resize-none max-h-24 leading-snug"></textarea>
           <button id="btn-chat-send" type="button" class="cta-shimmer py-2.5 px-3.5 rounded-xl text-white font-bold text-[13px] shrink-0 disabled:opacity-55">
             Send
@@ -614,7 +606,7 @@
 
       <!-- School Department Footer -->
       <footer id="app-footer" class="px-4 py-2.5 bg-brand-canvas/70 border-t border-brand-border/60 text-center">
-        <p class="text-[10.5px] leading-relaxed text-slate-400">聖公會聖匠中學 SKH Holy Carpenter Secondary School<br />English Department &middot; DSE Smart &middot; <span class="font-mono text-slate-400">v10.50</span></p>
+        <p class="text-[10.5px] leading-relaxed text-slate-400">聖公會聖匠中學 SKH Holy Carpenter Secondary School<br />English Department &middot; DSE Smart &middot; <span class="font-mono text-slate-400">v10.51</span></p>
       </footer>
     </main>
   </div>
@@ -2106,14 +2098,17 @@
             });
             const qLabel = parts.q || 'IR';
             const tierLabel = parts.tier || 'DSE IR';
-            const modeLabel = (parts.mode || 'blind').toLowerCase() === 'guided' ? 'guided' : 'blind';
+            const rawMode = (parts.mode || 'blind').toLowerCase();
+            const modeLabel = rawMode === 'guided' ? 'guided' : (rawMode === 'trial' ? 'trial' : 'blind');
             const qText = parts.text || '';
             const cardId = 'ir_' + Math.abs(Array.from(qLabel + qText).reduce((a, c) => ((a << 5) - a + c.charCodeAt(0)) | 0, 0));
-            const isRevealed = modeLabel === 'guided' || Boolean(irRevealedCards[cardId]);
+            const isBlind = modeLabel === 'blind';
+            const isRevealed = !isBlind || Boolean(irRevealedCards[cardId]);
             const isZh = state.lang === 'zh';
-            const modeBadge = modeLabel === 'blind'
-              ? (isZh ? '模擬考試 · 盲聽' : 'Blind Exam')
-              : (isZh ? '引導練習' : 'Guided');
+            const modeBadge = isBlind
+              ? (isZh ? '模擬實戰 · 盲聽' : 'Blind Trial')
+              : (modeLabel === 'trial' ? (isZh ? '模擬實戰' : 'Trial Practice') : (isZh ? '引導練習' : 'Guided IR'));
+            const badgeCls = modeLabel === 'guided' ? 'bg-teal-100 text-teal-800' : 'bg-indigo-100 text-indigo-800';
             const hiddenHint = isZh
               ? '考官提問已隱藏 — 先按「🔊 考官讀題」聆聽，需要時再按「👁️ 顯示題目」'
               : 'Examiner question hidden — tap "🔊 Listen" first, or tap "👁️ Reveal" if needed';
@@ -2125,7 +2120,7 @@
               <div class="ir-examiner-card my-2 rounded-2xl border border-indigo-200 bg-gradient-to-br from-indigo-50/80 to-white p-3 shadow-xs" data-ir-id="${cardId}" data-ir-text="${qText}">
                 <div class="flex items-center justify-between gap-2 mb-2">
                   <span class="text-[11.5px] font-extrabold text-indigo-900 tracking-wide">🎙️ ${qLabel} · ${tierLabel}</span>
-                  <span class="px-2 py-0.5 rounded-full text-[10.5px] font-bold ${modeLabel === 'blind' ? 'bg-indigo-100 text-indigo-800' : 'bg-teal-100 text-teal-800'}">${modeBadge}</span>
+                  <span class="px-2 py-0.5 rounded-full text-[10.5px] font-bold ${badgeCls}">${modeBadge}</span>
                 </div>
                 <div class="ir-q-box rounded-xl bg-white border border-indigo-100 px-3 py-2.5 mb-2.5 text-[13.5px] font-semibold text-brand-navy leading-snug">
                   <span class="ir-q-text ${isRevealed ? '' : 'hidden'}">${qText}</span>
@@ -2133,7 +2128,7 @@
                 </div>
                 <div class="flex flex-wrap items-center gap-1.5">
                   <button type="button" class="ir-play-btn px-2.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-[12px] font-bold inline-flex items-center gap-1 shadow-xs transition-colors">${listenLbl}</button>
-                  <button type="button" class="ir-reveal-btn px-2.5 py-1.5 rounded-xl bg-white hover:bg-indigo-50 border border-indigo-200 text-indigo-800 text-[12px] font-bold inline-flex items-center gap-1 transition-colors">${revealLbl}</button>
+                  ${isBlind ? `<button type="button" class="ir-reveal-btn px-2.5 py-1.5 rounded-xl bg-white hover:bg-indigo-50 border border-indigo-200 text-indigo-800 text-[12px] font-bold inline-flex items-center gap-1 transition-colors">${revealLbl}</button>` : ''}
                   <button type="button" class="ir-timer-btn px-2.5 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-900 text-[12px] font-extrabold tabular-nums inline-flex items-center gap-1 transition-colors" data-secs="60">⏱️ 01:00</button>
                   <button type="button" class="ir-timer-reset px-2 py-1.5 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 text-slate-600 text-[12px] font-bold transition-colors" title="${isZh ? '重設計時器' : 'Reset 1-min timer'}" aria-label="Reset timer">↺</button>
                   ${canMic ? `<button type="button" class="ir-mic-btn px-2.5 py-1.5 rounded-xl bg-teal-50 hover:bg-teal-100 border border-teal-300 text-teal-800 text-[12px] font-bold inline-flex items-center gap-1 transition-colors">${speakLbl}</button>` : ''}
@@ -3075,13 +3070,6 @@
         const hasLoadedP4 = state.paper === 'p4' && Boolean(getSelectedSchoolPaper());
         const showP4CardBtn = state.paper === 'p4' && !isUploadCheckIn && (hasLoadedP4 || hasUserTurn);
         const showP4IrBtn = state.paper === 'p4' && !isUploadCheckIn && (hasLoadedP4 || hasUserTurn);
-
-        // Show Mic button on Paper 4 when Web Speech API is available
-        const micBtn = document.getElementById('btn-chat-mic');
-        if (micBtn) {
-          const canMic = Boolean(window.SpeechRecognition || window.webkitSpeechRecognition);
-          micBtn.classList.toggle('hidden', !(state.paper === 'p4' && canMic));
-        }
 
         if (choices.length === 0 && !showTextBtn && !showAnsBtn && !showP2TopicBtn && !showP2DraftBtn && !showP4CardBtn && !showP4IrBtn) {
           bar.classList.add('hidden');
@@ -4728,8 +4716,8 @@
           sendChatMessage(msg);
         } else if (cmd === 'SHOW_P4_IR') {
           const msg = state.lang === 'zh'
-            ? '開始個人回應練習（模擬考試模式）'
-            : 'Start Individual Response (Blind Exam Mode)';
+            ? '個人回應練習模式'
+            : 'Individual Response menu';
           sendChatMessage(msg);
         } else {
           const desc = (btn.dataset.quickDesc || '').trim();
@@ -4797,19 +4785,22 @@
         }
       }
 
+      let irActiveMicBtn = null;
+
       function stopIrMic() {
         irMicListening = false;
         if (irSpeechRec) {
           try { irSpeechRec.stop(); } catch (_) {}
         }
-        const micBtn = document.getElementById('btn-chat-mic');
-        if (micBtn) {
-          micBtn.classList.remove('bg-rose-600', 'text-white', 'border-rose-600', 'animate-pulse');
-          micBtn.classList.add('bg-indigo-50', 'text-indigo-700', 'border-indigo-300');
-        }
+        document.querySelectorAll('.ir-mic-btn').forEach((b) => {
+          b.classList.remove('bg-rose-600', 'text-white', 'border-rose-600', 'animate-pulse');
+          b.classList.add('bg-teal-50', 'text-teal-800', 'border-teal-300');
+          b.textContent = state.lang === 'zh' ? '🎙️ 口說作答' : '🎙️ Speak';
+        });
+        irActiveMicBtn = null;
       }
 
-      function toggleIrMic() {
+      function toggleIrMic(btnEl) {
         const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
         if (!SR) {
           showToast(state.lang === 'zh' ? '此瀏覽器不支援語音輸入，請直接打字作答。' : 'Voice input is not supported in this browser — please type your answer.');
@@ -4819,6 +4810,7 @@
           stopIrMic();
           return;
         }
+        irActiveMicBtn = btnEl || null;
         const inputEl = document.getElementById('chat-input');
         irMicBaseText = inputEl ? inputEl.value.trim() : '';
         try {
@@ -4829,12 +4821,12 @@
           rec.interimResults = true;
           rec.onstart = () => {
             irMicListening = true;
-            const micBtn = document.getElementById('btn-chat-mic');
-            if (micBtn) {
-              micBtn.classList.remove('bg-indigo-50', 'text-indigo-700', 'border-indigo-300');
-              micBtn.classList.add('bg-rose-600', 'text-white', 'border-rose-600', 'animate-pulse');
+            if (irActiveMicBtn) {
+              irActiveMicBtn.classList.remove('bg-teal-50', 'text-teal-800', 'border-teal-300');
+              irActiveMicBtn.classList.add('bg-rose-600', 'text-white', 'border-rose-600', 'animate-pulse');
+              irActiveMicBtn.textContent = state.lang === 'zh' ? '⏹️ 停止錄音' : '⏹️ Stop';
             }
-            showToast(state.lang === 'zh' ? '🎙️ 正在聆聽你的英文口說… 再按一次停止' : '🎙️ Listening in English… Tap mic again to stop');
+            showToast(state.lang === 'zh' ? '🎙️ 正在聆聽你的英文口說… 說完按「停止錄音」再傳送' : '🎙️ Listening in English… Tap Stop when finished, then Send');
           };
           rec.onresult = (evt) => {
             let finalPart = '';
@@ -4860,10 +4852,6 @@
         }
       }
 
-      const chatMicBtnEl = document.getElementById('btn-chat-mic');
-      if (chatMicBtnEl) {
-        chatMicBtnEl.addEventListener('click', () => toggleIrMic());
-      }
 
       document.getElementById('chat-messages').addEventListener('click', (e) => {
         // Paper 4 Examiner IR Card interactive controls
@@ -4931,8 +4919,9 @@
             }
             return;
           }
-          if (e.target.closest('.ir-mic-btn')) {
-            toggleIrMic();
+          const micClickBtn = e.target.closest('.ir-mic-btn');
+          if (micClickBtn) {
+            toggleIrMic(micClickBtn);
             return;
           }
         }
